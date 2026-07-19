@@ -28,6 +28,9 @@ lw.onConfigChange(['view.outline.sections', 'view.outline.commands'], async () =
 
 lw.onConfigChange('view.outline.pages.enabled', () => void reconstruct())
 
+// Purely presentational, so redraw the tree instead of rebuilding the structure.
+lw.onConfigChange('view.outline.pages.highlight.enabled', () => state.treeDataProvider.structureChanged.fire(undefined))
+
 async function reconstruct() {
     state.structure = await build(true)
     state.treeDataProvider.structureChanged.fire(undefined)
@@ -101,6 +104,27 @@ function getChildPaths(section: TeXElement, paths: Set<string> = new Set()) {
     return paths
 }
 
+/**
+ * Build the tree item label, appending the page number when there is one.
+ *
+ * The tree renders plain text, so the page cannot be right-aligned or bolded.
+ * `highlights` is the only emphasis the API offers: it tints the given range
+ * with the list filter match color, which reads as emphasized in most themes.
+ * Elements without a page, and plain labels, are returned as strings.
+ */
+function buildLabel(element: TeXElement): string | vscode.TreeItemLabel {
+    if (element.page === undefined) {
+        return element.label
+    }
+    const label = `${element.label}  [${element.page}]`
+    if (!(vscode.workspace.getConfiguration('latex-workshop').get('view.outline.pages.highlight.enabled') as boolean)) {
+        return label
+    }
+    // The closing bracket trails the page, so the range stops one short of the end.
+    const end = label.length - 1
+    return { label, highlights: [[end - element.page.length, end]] }
+}
+
 function traverseSectionTree(sections: TeXElement[], filePath: string, lineNo: number): TeXElement | undefined {
     for (const node of sections) {
         if ((node.filePath === filePath &&
@@ -119,7 +143,7 @@ class StructureProvider implements vscode.TreeDataProvider<TeXElement> {
 
     getTreeItem(element: TeXElement): vscode.TreeItem {
         const treeItem: vscode.TreeItem = new vscode.TreeItem(
-            element.label,
+            buildLabel(element),
             element.children.length > 0 ? vscode.TreeItemCollapsibleState.Expanded :
                                           vscode.TreeItemCollapsibleState.None)
 
@@ -127,9 +151,6 @@ class StructureProvider implements vscode.TreeDataProvider<TeXElement> {
             command: 'latex-workshop.goto-section',
             title: '',
             arguments: [element.filePath, element.lineFr]
-        }
-        if (element.page !== undefined) {
-            treeItem.description = `p. ${element.page}`
         }
         treeItem.tooltip = element.page === undefined
             ? `Line ${element.lineFr + 1} at ${element.filePath}`

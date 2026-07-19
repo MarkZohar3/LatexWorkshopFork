@@ -364,6 +364,62 @@ describe(path.basename(__filename).split('.')[0] + ':', () => {
             assert.strictEqual(treeItem.tooltip, `Line 4 at ${get.path('main.tex')}`)
         })
 
+        it('should append the page number and highlight it when present', () => {
+            const element: TeXElement = {
+                type: TeXElementType.Section,
+                name: 'section',
+                label: 'Intro',
+                lineFr: 3,
+                lineTo: 10,
+                filePath: get.path('main.tex'),
+                children: [],
+                page: '13'
+            }
+
+            const treeItem = provider.getTreeItem(element)
+            const label = treeItem.label as vscode.TreeItemLabel
+
+            assert.strictEqual(label.label, 'Intro  [13]')
+            // The highlight must cover exactly the digits, not the brackets.
+            assert.deepStrictEqual(label.highlights, [[8, 10]])
+            assert.strictEqual(label.label.substring(8, 10), '13')
+            assert.strictEqual(treeItem.tooltip, `Page 13, line 4 at ${get.path('main.tex')}`)
+        })
+
+        it('should not highlight the page when highlighting is disabled', () => {
+            set.config('view.outline.pages.highlight.enabled', false)
+            const element: TeXElement = {
+                type: TeXElementType.Section,
+                name: 'section',
+                label: 'Intro',
+                lineFr: 3,
+                lineTo: 10,
+                filePath: get.path('main.tex'),
+                children: [],
+                page: '13'
+            }
+
+            const treeItem = provider.getTreeItem(element)
+
+            // Still labelled with the page, just without the tinted range.
+            assert.strictEqual(treeItem.label, 'Intro  [13]')
+            assert.strictEqual(typeof treeItem.label, 'string')
+        })
+
+        it('should keep a plain string label when there is no page number', () => {
+            const element: TeXElement = {
+                type: TeXElementType.Section,
+                name: 'section',
+                label: 'Intro',
+                lineFr: 3,
+                lineTo: 10,
+                filePath: get.path('main.tex'),
+                children: []
+            }
+
+            assert.strictEqual(typeof provider.getTreeItem(element).label, 'string')
+        })
+
         it('should use expanded collapsible state when element has children', () => {
             const element: TeXElement = {
                 type: TeXElementType.Section,
