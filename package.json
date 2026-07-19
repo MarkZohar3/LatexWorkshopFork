@@ -1693,6 +1693,12 @@
           "default": true,
           "markdownDescription": "Show the sectioning numbers in the outline/structure views."
         },
+        "latex-workshop.view.outline.pages.enabled": {
+          "scope": "window",
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show the page number of each section in the outline/structure view. Page numbers are read from the `.toc` file, so they require `\\tableofcontents` in the document and reflect the last compilation."
+        },
         "latex-workshop.view.autoFocus.enabled": {
           "scope": "window",
           "type": "boolean",

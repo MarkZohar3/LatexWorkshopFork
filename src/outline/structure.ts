@@ -26,6 +26,8 @@ lw.onConfigChange(['view.outline.sections', 'view.outline.commands'], async () =
     void reconstruct()
 })
 
+lw.onConfigChange('view.outline.pages.enabled', () => void reconstruct())
+
 async function reconstruct() {
     state.structure = await build(true)
     state.treeDataProvider.structureChanged.fire(undefined)
@@ -126,7 +128,12 @@ class StructureProvider implements vscode.TreeDataProvider<TeXElement> {
             title: '',
             arguments: [element.filePath, element.lineFr]
         }
-        treeItem.tooltip = `Line ${element.lineFr + 1} at ${element.filePath}`
+        if (element.page !== undefined) {
+            treeItem.description = `p. ${element.page}`
+        }
+        treeItem.tooltip = element.page === undefined
+            ? `Line ${element.lineFr + 1} at ${element.filePath}`
+            : `Page ${element.page}, line ${element.lineFr + 1} at ${element.filePath}`
 
         return treeItem
     }

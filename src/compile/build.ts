@@ -498,6 +498,10 @@ async function afterSuccessfulBuilt(lastStep: Step, skipped: boolean) {
     lw.completion.reference.setNumbersFromAuxFile(lastStep.rootFile)
     await lw.cache.loadFlsFile(lastStep.rootFile ?? '')
     const configuration = vscode.workspace.getConfiguration('latex-workshop', lw.file.toUri(lastStep.rootFile))
+    if (configuration.get('view.outline.pages.enabled') as boolean) {
+        // The .toc is rewritten by the build, so the outline page numbers are stale.
+        void lw.outline.reconstruct()
+    }
     // If the PDF viewer is internal, we call SyncTeX in src/components/viewer.ts.
     if (configuration.get('view.pdf.viewer') === 'external' && configuration.get('synctex.afterBuild.enabled')) {
         const pdfUri = lw.file.toUri(lw.file.getPdfPath(lastStep.rootFile))

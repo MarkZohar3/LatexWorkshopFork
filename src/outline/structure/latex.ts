@@ -5,6 +5,7 @@ import { lw } from '../../lw'
 import { type TeXElement, TeXElementType } from '../../types'
 import { resolveFile } from '../../utils/utils'
 import { InputFileRegExp, sanitizeInputFilePath } from '../../utils/inputfilepath'
+import { addPageNumber } from './toc'
 
 
 import { argContentToStr } from '../../utils/parser'
@@ -45,6 +46,18 @@ export async function construct(filePath: string | undefined = undefined, subFil
     const configuration = vscode.workspace.getConfiguration('latex-workshop')
     if (subFile && configuration.get('view.outline.floats.number.enabled') as boolean) {
         struct = addFloatNumber(struct)
+    }
+    // Before addSectionNumber, which prefixes the labels that are matched
+    // against the titles in the .toc.
+    if (subFile) {
+        const pages = configuration.get('view.outline.pages.enabled')
+        if (pages === undefined) {
+            logger.log('view.outline.pages.enabled is undeclared, so page numbers are off. Restart the extension host to pick up package.json .')
+        } else if (pages !== true) {
+            logger.log('Page numbers are disabled by view.outline.pages.enabled .')
+        } else {
+            struct = await addPageNumber(struct, filePath, config.macros.secs)
+        }
     }
     if (subFile && configuration.get('view.outline.numbers.enabled') as boolean) {
         struct = addSectionNumber(struct, config)

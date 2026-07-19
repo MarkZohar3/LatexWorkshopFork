@@ -142,7 +142,10 @@ export type TeXElement = {
     readonly filePath: string,
     children: TeXElement[],
     parent?: TeXElement,
-    appendix?: boolean
+    appendix?: boolean,
+    // The page number in the compiled PDF, read from the .toc file. A string,
+    // as front matter is typically numbered with roman numerals.
+    page?: string
 }
 
 export type TeXMathEnv = {
